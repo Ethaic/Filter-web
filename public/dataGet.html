@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>土壤检测器数据监控</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .title {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4, #45b7d1);
+            background-size: 200% 200%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            animation: gradientShift 3s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .connection-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 30px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        .connect-btn {
+            background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            padding: 12px 30px;
+            border-radius: 25px;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px 0 rgba(31, 38, 135, 0.4);
+            margin-right: 10px;
+        }
+
+        .connect-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px 0 rgba(31, 38, 135, 0.6);
+        }
+
+        .connect-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .query-btn {
+            background: linear-gradient(45deg, #f39c12, #e67e22);
+        }
+
+        .clear-btn {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+        }
+
+        .status {
+            margin-left: 20px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .status.connected {
+            background: linear-gradient(45deg, #11998e, #38ef7d);
+            color: white;
+        }
+
+        .status.disconnected {
+            background: linear-gradient(45deg, #fc466b, #3f5efb);
+            color: white;
+        }
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .data-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .data-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .data-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px 0 rgba(31, 38, 135, 0.5);
+        }
+
+        .data-card:hover::before {
+            left: 100%;
+        }
+
+        .card-icon {
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 15px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: white;
+        }
+
+        .temperature .card-icon { background: linear-gradient(45deg, #ff6b6b, #ee5a24); }
+        .moisture .card-icon { background: linear-gradient(45deg, #74b9ff, #0984e3); }
+        .ec .card-icon { background: linear-gradient(45deg, #00b894, #00cec9); }
+        .ph .card-icon { background: linear-gradient(45deg, #6c5ce7, #a29bfe); }
+        .nitrogen .card-icon { background: linear-gradient(45deg, #fd79a8, #fdcb6e); }
+        .phosphorus .card-icon { background: linear-gradient(45deg, #00b894, #55a3ff); }
+        .potassium .card-icon { background: linear-gradient(45deg, #e84393, #fd79a8); }
+        .fertility .card-icon { background: linear-gradient(45deg, #fdcb6e, #fd79a8); }
+
+        .card-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+
+        .card-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-unit {
+            font-size: 1rem;
+            opacity: 0.8;
+        }
+
+        .logs-panel {
+            background: rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .logs-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #74b9ff;
+        }
+
+        .log-entry {
+            font-size: 12px;
+            margin-bottom: 5px;
+            opacity: 0.8;
+            font-family: 'Courier New', monospace;
+        }
+
+        .timestamp {
+            color: #00b894;
+            margin-right: 10px;
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .device-info {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .command-input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            margin: 0 10px;
+            width: 200px;
+        }
+
+        .command-input::placeholder {
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .send-btn {
+            background: #27ae60;
+            border: none;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .send-btn:hover {
+            background: #2ecc71;
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1 class="title">🌱 土壤检测器数据监控</h1>
+        <p>实时监控土壤各项指标，科学种植从这里开始</p>
+    </div>
+
+    <div class="connection-panel">
+        <button id="connectBtn" class="connect-btn">连接设备</button>
+        <button id="testBtn" class="connect-btn">测试数据</button>
+        <button id="queryBtn" class="connect-btn query-btn" disabled>查询数据</button>
+        <button id="clearBtn" class="connect-btn clear-btn">清空日志</button>
+        <span id="status" class="status disconnected">未连接</span>
+
+        <div id="deviceInfo" class="device-info" style="display: none;">
+            <div>设备信息：<span id="deviceName"></span></div>
+            <div style="margin-top: 10px;">
+                发送命令:
+                <input type="text" id="commandInput" class="command-input" placeholder="如：READ 或 AT" disabled>
+                <button id="sendBtn" class="send-btn" disabled>发送</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="data-grid">
+        <div class="data-card temperature">
+            <div class="card-icon">🌡️</div>
+            <div class="card-title">温度</div>
+            <div class="card-value" id="temperature">--</div>
+            <div class="card-unit">°C</div>
+        </div>
+
+        <div class="data-card moisture">
+            <div class="card-icon">💧</div>
+            <div class="card-title">水分</div>
+            <div class="card-value" id="moisture">--</div>
+            <div class="card-unit">%</div>
+        </div>
+
+        <div class="data-card ec">
+            <div class="card-icon">⚡</div>
+            <div class="card-title">电导率 (EC)</div>
+            <div class="card-value" id="ec">--</div>
+            <div class="card-unit">μS/cm</div>
+        </div>
+
+        <div class="data-card ph">
+            <div class="card-icon">🧪</div>
+            <div class="card-title">酸碱度 (pH)</div>
+            <div class="card-value" id="ph">--</div>
+            <div class="card-unit"></div>
+        </div>
+
+        <div class="data-card nitrogen">
+            <div class="card-icon">N</div>
+            <div class="card-title">氮 (N)</div>
+            <div class="card-value" id="nitrogen">--</div>
+            <div class="card-unit">mg/kg</div>
+        </div>
+
+        <div class="data-card phosphorus">
+            <div class="card-icon">P</div>
+            <div class="card-title">磷 (P)</div>
+            <div class="card-value" id="phosphorus">--</div>
+            <div class="card-unit">mg/kg</div>
+        </div>
+
+        <div class="data-card potassium">
+            <div class="card-icon">K</div>
+            <div class="card-title">钾 (K)</div>
+            <div class="card-value" id="potassium">--</div>
+            <div class="card-unit">mg/kg</div>
+        </div>
+
+        <div class="data-card fertility">
+            <div class="card-icon">🌿</div>
+            <div class="card-title">肥力</div>
+            <div class="card-value" id="fertility">--</div>
+            <div class="card-unit">mg/kg</div>
+        </div>
+    </div>
+
+    <div class="logs-panel">
+        <div class="logs-title">📋 数据日志</div>
+        <div id="logs"></div>
+    </div>
+</div>
+
+<script>
+    let port = null;
+    let reader = null;
+    let isConnected = false;
+
+    // 元素引用
+    const connectBtn = document.getElementById('connectBtn');
+    const testBtn = document.getElementById('testBtn');
+    const queryBtn = document.getElementById('queryBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const sendBtn = document.getElementById('sendBtn');
+    const commandInput = document.getElementById('commandInput');
+    const status = document.getElementById('status');
+    const logs = document.getElementById('logs');
+    const deviceInfo = document.getElementById('deviceInfo');
+    const deviceName = document.getElementById('deviceName');
+
+    // 数据元素引用
+    const dataElements = {
+        temperature: document.getElementById('temperature'),
+        moisture: document.getElementById('moisture'),
+        ec: document.getElementById('ec'),
+        ph: document.getElementById('ph'),
+        nitrogen: document.getElementById('nitrogen'),
+        phosphorus: document.getElementById('phosphorus'),
+        potassium: document.getElementById('potassium'),
+        fertility: document.getElementById('fertility')
+    };
+
+    // 检查浏览器支持
+    if (!('serial' in navigator)) {
+        addLog('⚠️ 您的浏览器不支持Web Serial API，请使用Chrome、Edge或其他基于Chromium的浏览器');
+        connectBtn.disabled = true;
+        connectBtn.textContent = '浏览器不支持';
+    }
+
+    // 事件监听器
+    connectBtn.addEventListener('click', async () => {
+        if (isConnected) {
+            await disconnect();
+        } else {
+            await connect();
+        }
+    });
+
+    testBtn.addEventListener('click', () => {
+        const testFormats = [
+            '24.3,45.2,128,6.8,15,8,25,12',
+            '{"temp":22.1,"moisture":38.5,"ec":95,"ph":7.2,"n":18,"p":12,"k":32,"fertility":20}',
+            'T:23.5 M:42.1 EC:156 PH:6.5 N:22 P:9 K:28 F:15',
+        ];
+
+        const randomFormat = testFormats[Math.floor(Math.random() * testFormats.length)];
+        addLog(`🧪 测试数据: ${randomFormat}`);
+        processData(randomFormat);
+    });
+
+    queryBtn.addEventListener('click', () => {
+        sendCommonQueries();
+    });
+
+    clearBtn.addEventListener('click', () => {
+        logs.innerHTML = '';
+        addLog('🗑️ 日志已清空');
+    });
+
+    sendBtn.addEventListener('click', () => {
+        const command = commandInput.value.trim();
+        if (command) {
+            sendCommand(command);
+            commandInput.value = '';
+        }
+    });
+
+    commandInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+            const command = commandInput.value.trim();
+            if (command) {
+                sendCommand(command);
+                commandInput.value = '';
+            }
+        }
+    });
+
+    // 发送命令函数
+    async function sendCommand(command) {
+        if (!isConnected || !port || !port.writable) {
+            addLog('❌ 设备未连接');
+            return;
+        }
+
+        try {
+            const writer = port.writable.getWriter();
+            const encoder = new TextEncoder();
+
+            // 尝试不同的命令格式
+            const formats = [command, command + '\r\n', command + '\n'];
+
+            for (const cmd of formats) {
+                const data = encoder.encode(cmd);
+                addLog(`📤 发送: "${cmd}"`);
+                await writer.write(data);
+                await new Promise(resolve => setTimeout(resolve, 300));
+            }
+
+            writer.releaseLock();
+
+        } catch (error) {
+            addLog(`❌ 发送失败: ${error.message}`);
+        }
+    }
+
+    // 发送常用查询命令
+    function sendCommonQueries() {
+        const commands = ['READ', 'GET', 'DATA', 'QUERY', 'AT'];
+        addLog('🔄 发送查询命令...');
+
+        let i = 0;
+        const sendNext = () => {
+            if (i < commands.length) {
+                sendCommand(commands[i]);
+                i++;
+                setTimeout(sendNext, 1000);
+            }
+        };
+        sendNext();
+    }
+
+    async function connect() {
+        try {
+            addLog('🔍 请求串口访问...');
+            port = await navigator.serial.requestPort();
+
+            addLog('🔌 正在连接...');
+            await port.open({
+                baudRate: 9600,
+                dataBits: 8,
+                stopBits: 1,
+                parity: 'none',
+                flowControl: 'none'
+            });
+
+            isConnected = true;
+            connectBtn.textContent = '断开连接';
+            queryBtn.disabled = false;
+            sendBtn.disabled = false;
+            commandInput.disabled = false;
+            status.textContent = '已连接';
+            status.className = 'status connected';
+
+            const info = port.getInfo();
+            deviceName.textContent = `VID: ${info.usbVendorId?.toString(16) || 'N/A'}, PID: ${info.usbProductId?.toString(16) || 'N/A'}`;
+            deviceInfo.style.display = 'block';
+
+            addLog('✅ 连接成功！');
+            startReading();
+
+            // 自动查询
+            setTimeout(() => {
+                addLog('🤖 自动查询数据...');
+                sendCommonQueries();
+            }, 2000);
+
+        } catch (error) {
+            addLog(`❌ 连接失败: ${error.message}`);
+        }
+    }
+
+    async function disconnect() {
+        try {
+            if (reader) {
+                await reader.cancel();
+                await reader.releaseLock();
+            }
+            if (port) {
+                await port.close();
+            }
+
+            isConnected = false;
+            port = null;
+            reader = null;
+
+            connectBtn.textContent = '连接设备';
+            queryBtn.disabled = true;
+            sendBtn.disabled = true;
+            commandInput.disabled = true;
+            status.textContent = '未连接';
+            status.className = 'status disconnected';
+            deviceInfo.style.display = 'none';
+
+            addLog('🔌 已断开连接');
+
+        } catch (error) {
+            addLog(`❌ 断开失败: ${error.message}`);
+        }
+    }
+
+    async function startReading() {
+        addLog('📖 开始读取数据...');
+
+        try {
+            const textDecoder = new TextDecoder();
+            let buffer = '';
+
+            while (isConnected && port && port.readable) {
+                try {
+                    reader = port.readable.getReader();
+
+                    while (true) {
+                        const { value, done } = await reader.read();
+
+                        if (done) break;
+
+                        if (value && value.length > 0) {
+                            const text = textDecoder.decode(value, { stream: true });
+                            buffer += text;
+
+                            // 显示原始数据
+                            const hexStr = Array.from(value).map(b => b.toString(16).padStart(2, '0')).join(' ');
+                            addLog(`📥 原始数据: ${hexStr}`);
+                            addLog(`📝 文本: "${text}"`);
+
+                            // 处理完整行
+                            const lines = buffer.split(/[\r\n]+/);
+                            buffer = lines.pop() || '';
+
+                            for (const line of lines) {
+                                const cleanLine = line.trim();
+                                if (cleanLine) {
+                                    addLog(`🔍 处理: "${cleanLine}"`);
+                                    processData(cleanLine);
+                                }
+                            }
+
+                            // 如果buffer太长也处理一下
+                            if (buffer.length > 20) {
+                                addLog(`🔍 缓存: "${buffer}"`);
+                                processData(buffer);
+                                buffer = '';
+                            }
+                        }
+                    }
+                } catch (readError) {
+                    addLog(`⚠️ 读取错误: ${readError.message}`);
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                    break;
+                } finally {
+                    if (reader) {
+                        try {
+                            await reader.releaseLock();
+                        } catch (e) {
+                            // ignore
+                        }
+                        reader = null;
+                    }
+                }
+
+                await new Promise(resolve => setTimeout(resolve, 10));
+            }
+
+        } catch (error) {
+            addLog(`❌ 读取主循环错误: ${error.message}`);
+        }
+
+        addLog('🛑 数据读取已停止');
+    }
+
+    function processData(data) {
+        addLog(`📨 处理数据: "${data}"`);
+
+        try {
+            let parsedData = null;
+
+            // JSON格式
+            if (data.trim().startsWith('{') && data.trim().endsWith('}')) {
+                try {
+                    const jsonData = JSON.parse(data);
+                    parsedData = {
+                        temperature: jsonData.temp || jsonData.temperature,
+                        moisture: jsonData.moisture || jsonData.humidity,
+                        ec: jsonData.ec,
+                        ph: jsonData.ph,
+                        nitrogen: jsonData.n || jsonData.nitrogen,
+                        phosphorus: jsonData.p || jsonData.phosphorus,
+                        potassium: jsonData.k || jsonData.potassium,
+                        fertility: jsonData.fertility
+                    };
+                    addLog('✅ JSON解析成功');
+                } catch (e) {
+                    addLog(`❌ JSON解析失败: ${e.message}`);
+                }
+            }
+
+            // CSV格式
+            else if (data.includes(',')) {
+                const values = data.split(',').map(v => parseFloat(v.trim()));
+                if (values.length >= 8) {
+                    parsedData = {
+                        temperature: values[0],
+                        moisture: values[1],
+                        ec: values[2],
+                        ph: values[3],
+                        nitrogen: values[4],
+                        phosphorus: values[5],
+                        potassium: values[6],
+                        fertility: values[7]
+                    };
+                    addLog('✅ CSV解析成功');
+                }
+            }
+
+            // 键值对格式
+            else if (data.includes(':')) {
+                const pairs = data.split(/\s+/);
+                const dataObj = {};
+
+                pairs.forEach(pair => {
+                    const [key, value] = pair.split(':');
+                    if (key && value) {
+                        const numValue = parseFloat(value);
+                        if (!isNaN(numValue)) {
+                            dataObj[key.trim().toUpperCase()] = numValue;
+                        }
+                    }
+                });
+
+                parsedData = {
+                    temperature: dataObj.T || dataObj.TEMP,
+                    moisture: dataObj.M || dataObj.MOISTURE,
+                    ec: dataObj.EC,
+                    ph: dataObj.PH,
+                    nitrogen: dataObj.N,
+                    phosphorus: dataObj.P,
+                    potassium: dataObj.K,
+                    fertility: dataObj.F
+                };
+                addLog('✅ 键值对解析成功');
+            }
+
+            if (parsedData) {
+                updateDisplay(parsedData);
+            } else {
+                addLog('❓ 未知数据格式');
+            }
+
+        } catch (error) {
+            addLog(`❌ 数据处理错误: ${error.message}`);
+        }
+    }
+
+    function updateDisplay(data) {
+        let updated = 0;
+
+        Object.keys(data).forEach(key => {
+            if (data[key] !== undefined && data[key] !== null && dataElements[key]) {
+                const element = dataElements[key];
+                const newValue = typeof data[key] === 'number' ? data[key].toFixed(1) : data[key];
+
+                if (element.textContent !== newValue) {
+                    element.classList.add('pulse');
+                    element.textContent = newValue;
+                    updated++;
+
+                    setTimeout(() => {
+                        element.classList.remove('pulse');
+                    }, 1000);
+                }
+            }
+        });
+
+        if (updated > 0) {
+            addLog(`✅ 更新了 ${updated} 个参数`);
+        }
+    }
+
+    function addLog(message) {
+        const timestamp = new Date().toLocaleTimeString();
+        const logEntry = document.createElement('div');
+        logEntry.className = 'log-entry';
+        logEntry.innerHTML = `<span class="timestamp">[${timestamp}]</span>${message}`;
+
+        logs.appendChild(logEntry);
+        logs.scrollTop = logs.scrollHeight;
+
+        // 限制日志数量
+        while (logs.children.length > 100) {
+            logs.removeChild(logs.firstChild);
+        }
+    }
+
+    // 初始化
+    window.addEventListener('load', () => {
+        addLog('🚀 系统启动');
+        addLog('📱 点击"连接设备"开始');
+        addLog('🧪 点击"测试数据"验证显示功能');
+    });
+</script>
+</body>
+</html>

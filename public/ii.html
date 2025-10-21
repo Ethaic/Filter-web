@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>全参数土壤传感器 (Web版 Version 1.0)</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background-color: #f0f2f5;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 1200px;
+            background-color: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+        .header {
+            font-size: 20px;
+            font-weight: bold;
+            color: #1a73e8;
+            margin-bottom: 20px;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 10px;
+        }
+        .main-content {
+            display: flex;
+            gap: 20px;
+        }
+        .device-info {
+            flex: 1;
+        }
+        .sensor-data {
+            flex: 2;
+        }
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #555;
+        }
+        .device-image {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+        .device-image img {
+            max-width: 150px;
+            height: auto;
+        }
+        .description {
+            margin-top: 15px;
+            line-height: 1.6;
+            font-size: 14px;
+            color: #666;
+        }
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+        .data-card {
+            padding: 20px;
+            border-radius: 8px;
+            color: #fff;
+            text-align: center;
+        }
+        .data-card .label {
+            font-size: 16px;
+            font-weight: 500;
+        }
+        .data-card .unit {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+        .data-card .value {
+            font-size: 32px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        .temp { background-color: #d81b60; }
+        .moisture { background-color: #1e88e5; }
+        .ec { background-color: #7cb342; }
+        .ph { background-color: #5e35b1; }
+        .n { background-color: #fb8c00; }
+        .p { background-color: #43a047; }
+        .k { background-color: #8e24aa; }
+        .fertility { background-color: #c0ca33; }
+
+        .controls {
+            margin-top: 25px;
+            padding-top: 15px;
+            border-top: 1px solid #ddd;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .controls select, .controls button {
+            padding: 8px 15px;
+            font-size: 14px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            cursor: pointer;
+            background-color: #f5f5f5;
+        }
+        .controls button:hover {
+            background-color: #e0e0e0;
+        }
+        .controls button.primary {
+            background-color: #1a73e8;
+            color: #fff;
+            border-color: #1a73e8;
+        }
+        .controls button.primary:hover {
+            background-color: #1765c2;
+        }
+        .status-bar {
+            margin-top: 20px;
+            padding: 10px;
+            background-color: #4caf50;
+            color: #fff;
+            text-align: center;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        .status-bar.error {
+            background-color: #f44336;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">全参数土壤传感器 (Web版 Version 1.0)</div>
+
+    <div class="main-content">
+        <div class="device-info">
+            <div class="section-title">设备简介</div>
+            <div class="device-image">
+                <img src="https://i.imgur.com/your-device-image-1.png" alt="传感器尺寸图">
+                <img src="https://i.imgur.com/your-device-image-2.png" alt="传感器实物图">
+            </div>
+            <div class="description">
+                该变送器性能稳定灵敏度高，响应快，输出稳定，适用于各种土质。是观测和研究盐渍土的发生、演变、改良以及水盐动态的重要工具。通过测量土壤的介电常数，能直接稳定地反映各种土壤的真实水分含量...
+            </div>
+        </div>
+
+        <div class="sensor-data">
+            <div class="section-title">传感器数据</div>
+            <div class="data-grid">
+                <div class="data-card temp">
+                    <div class="label">温度 °C</div>
+                    <div class="value" id="temp-value">--</div>
+                </div>
+                <div class="data-card moisture">
+                    <div class="label">水分 %</div>
+                    <div class="value" id="moisture-value">--</div>
+                </div>
+                <div class="data-card ec">
+                    <div class="label">电导率 (EC)</div>
+                    <div class="unit">us/cm</div>
+                    <div class="value" id="ec-value">--</div>
+                </div>
+                <div class="data-card ph">
+                    <div class="label">酸碱度 (PH)</div>
+                    <div class="value" id="ph-value">--</div>
+                </div>
+                <div class="data-card n">
+                    <div class="label">氮 (N)</div>
+                    <div class="unit">mg/kg</div>
+                    <div class="value" id="n-value">--</div>
+                </div>
+                <div class="data-card p">
+                    <div class="label">磷 (P)</div>
+                    <div class="unit">mg/kg</div>
+                    <div class="value" id="p-value">--</div>
+                </div>
+                <div class="data-card k">
+                    <div class="label">钾 (K)</div>
+                    <div class="unit">mg/kg</div>
+                    <div class="value" id="k-value">--</div>
+                </div>
+                <div class="data-card fertility">
+                    <div class="label">肥力</div>
+                    <div class="unit">mg/kg</div>
+                    <div class="value" id="fertility-value">--</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <button id="connect-button" class="primary">连接串口</button>
+        <button id="close-button" disabled>关闭</button>
+        <button id="read-button">查看数据</button>
+        <button id="save-button">保存数据 (Excel)</button>
+        <button id="help-button">使用说明</button>
+    </div>
+
+    <div class="status-bar" id="status-bar">请先连接串口设备</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const connectButton = document.getElementById('connect-button');
+        const closeButton = document.getElementById('close-button');
+        const readButton = document.getElementById('read-button');
+        const saveButton = document.getElementById('save-button');
+        const helpButton = document.getElementById('help-button');
+        const statusBar = document.getElementById('status-bar');
+
+        let port;
+        let reader;
+        let writer;
+        let keepReading = false;
+        let currentSensorData = {};
+
+        // 检查浏览器是否支持Web Serial API
+        if (!('serial' in navigator)) {
+            alert('您的浏览器不支持 Web Serial API，请使用最新版的 Chrome 或 Edge 浏览器。');
+            connectButton.disabled = true;
+            return;
+        }
+
+        // 请求并连接串口
+        connectButton.addEventListener('click', async () => {
+            try {
+                port = await navigator.serial.requestPort();
+                await port.open({ baudRate: 9600 }); // 根据您的设备设置波特率
+
+                writer = port.writable.getWriter();
+                keepReading = true;
+
+                updateStatus('成功打开端口，通信成功。', 'success');
+                connectButton.disabled = true;
+                closeButton.disabled = false;
+                readLoop(); // 启动读取循环
+            } catch (error) {
+                updateStatus(`错误: ${error.message}`, 'error');
+            }
+        });
+
+        // 循环读取数据
+        async function readLoop() {
+            while (port.readable && keepReading) {
+                reader = port.readable.getReader();
+                try {
+                    while (true) {
+                        const { value, done } = await reader.read();
+                        if (done) {
+                            break;
+                        }
+                        // 处理接收到的数据 (value 是一个 Uint8Array)
+                        parseSensorData(value);
+                    }
+                } catch (error) {
+                    if (keepReading) { // 避免在手动关闭时显示错误
+                        updateStatus(`读取错误: ${error.message}`, 'error');
+                    }
+                } finally {
+                    reader.releaseLock();
+                }
+            }
+        }
+
+        /**
+         * --- 重要：数据解析函数 ---
+         * 这是根据常见的Modbus RTU协议进行的猜测性实现。
+         * 您需要根据您设备的实际通信协议来修改这里的代码。
+         *
+         * 常见的Modbus响应帧格式:
+         * [设备地址 (1字节)] [功能码 (1字节)] [数据字节数 (1字节)] [...数据 (N字节)...] [CRC校验 (2字节)]
+         *
+         * 假设我们请求了8个寄存器（每个寄存器2字节），那么数据部分就是16字节。
+         * 数据从响应的第4个字节开始（索引为3）。
+         */
+        function parseSensorData(data) {
+            // 检查数据长度是否符合预期（地址+功能码+字节数+数据+CRC）
+            if (data.length < 21) {
+                console.warn("接收到的数据长度不足，忽略。", data);
+                return;
+            }
+
+            const parsedData = {
+                temperature: ((data[3] << 8) | data[4]) / 10.0,
+                moisture:    ((data[5] << 8) | data[6]) / 10.0,
+                ec:          ((data[7] << 8) | data[8]),
+                ph:          ((data[9] << 8) | data[10]) / 10.0,
+                n:           ((data[11] << 8) | data[12]),
+                p:           ((data[13] << 8) | data[14]),
+                k:           ((data[15] << 8) | data[16]),
+                fertility:   ((data[17] << 8) | data[18])
+            };
+
+            // 更新全局数据对象和UI
+            currentSensorData = parsedData;
+            updateUI(currentSensorData);
+        }
+
+        function updateUI(data) {
+            document.getElementById('temp-value').textContent = data.temperature.toFixed(1);
+            document.getElementById('moisture-value').textContent = data.moisture.toFixed(1);
+            document.getElementById('ec-value').textContent = data.ec;
+            document.getElementById('ph-value').textContent = data.ph.toFixed(1);
+            document.getElementById('n-value').textContent = data.n;
+            document.getElementById('p-value').textContent = data.p;
+            document.getElementById('k-value').textContent = data.k;
+            document.getElementById('fertility-value').textContent = data.fertility;
+        }
+
+        // 手动请求数据
+        readButton.addEventListener('click', async () => {
+            if (!port || !port.writable) {
+                updateStatus('请先连接串口', 'error');
+                return;
+            }
+            try {
+                // 发送Modbus RTU读取指令: 设备地址1, 功能码03, 起始寄存器0, 读取8个寄存器
+                // CRC校验码 (0x440C) 是根据前面的指令计算得出的
+                const readCommand = new Uint8Array([0x01, 0x03, 0x00, 0x00, 0x00, 0x08, 0x44, 0x0C]);
+                await writer.write(readCommand);
+                updateStatus('已发送读取指令', 'success');
+            } catch (error) {
+                updateStatus(`发送指令失败: ${error.message}`, 'error');
+            }
+        });
+
+        // 关闭串口
+        closeButton.addEventListener('click', async () => {
+            keepReading = false;
+            if (reader) {
+                await reader.cancel();
+            }
+            if (writer) {
+                await writer.close();
+            }
+            if (port) {
+                await port.close();
+                port = null;
+            }
+            updateStatus('端口已关闭', 'success');
+            connectButton.disabled = false;
+            closeButton.disabled = true;
+        });
+
+        // 保存数据到Excel
+        saveButton.addEventListener('click', () => {
+            if (Object.keys(currentSensorData).length === 0) {
+                alert('没有可保存的数据！');
+                return;
+            }
+
+            const data = [
+                ["时间", "温度(°C)", "水分(%)", "电导率(EC)", "酸碱度(PH)", "氮(N)", "磷(P)", "钾(K)", "肥力"],
+                [
+                    new Date().toLocaleString(),
+                    currentSensorData.temperature,
+                    currentSensorData.moisture,
+                    currentSensorData.ec,
+                    currentSensorData.ph,
+                    currentSensorData.n,
+                    currentSensorData.p,
+                    currentSensorData.k,
+                    currentSensorData.fertility
+                ]
+            ];
+
+            const ws = XLSX.utils.aoa_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "传感器数据");
+            XLSX.writeFile(wb, "土壤传感器数据.xlsx");
+        });
+
+        // 使用说明按钮
+        helpButton.addEventListener('click', () => {
+            alert('使用说明:\n1. 点击 "连接串口" 按钮，并在弹出的窗口中选择您的传感器所连接的串口。\n2. 连接成功后，程序将自动读取数据。您也可以点击 "查看数据" 手动发送读取指令。\n3. 点击 "保存数据 (Excel)" 将当前显示的数据保存为Excel文件。\n4. 使用完毕后，点击 "关闭" 按钮断开连接。');
+        });
+
+
+        // 更新状态栏信息
+        function updateStatus(message, type) {
+            statusBar.textContent = message;
+            statusBar.className = `status-bar ${type || 'success'}`;
+        }
+
+    });
+</script>
+</body>
+</html>
